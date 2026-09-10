@@ -1,38 +1,101 @@
 import os
 import json
+from datetime import datetime
+from pathlib import Path
 
 class Agent:
     def __init__(self):
-        # Directorio base para el sandbox de seguridad
-        self.base_dir = os.path.abspath(".")
+        # 1. Definición del Sandbox Seguro:
+        # El agente opera EXCLUSIVAMENTE dentro de la subcarpeta './workspace/'.
+        # No puede ver ni modificar los archivos del sistema ni los scripts del proyecto (main.py, agent.py, .env).
+        self.project_root = Path(__file__).resolve().parent
+        self.base_dir = (self.project_root / "workspace").resolve()
+        self.base_dir.mkdir(parents=True, exist_ok=True)
         
-        # Cargamos las herramientas disponibles al iniciar el agente
+        # Archivo de auditoría persistente (OWASP A09 / LLM Logging)
+        self.audit_log_path = (self.project_root / "audit.log").resolve()
+        
+        # Límite máximo de lectura por archivo (250 KB) para prevenir ataques de DoS por memoria (OWASP LLM04)
+        self.MAX_FILE_SIZE = 250 * 1024
+
+        # Inicializamos el catálogo de herramientas
         self.setup_tools()
         
-        # 'messages' es la memoria central del agente. 
-        # Arranca siempre con el "System Prompt", que define su identidad y reglas estrictas.
+        # 'messages' es la memoria central del agente.
+        # Arranca siempre con el "System Prompt", que define su identidad, límites y sandbox.
         self.messages = [
             {
                 "role": "system", 
-                "content": "Eres Toto, mi asistente de inteligencia artificial personal y técnico. Tienes acceso a un entorno seguro (sandbox) en el directorio actual mediante tus herramientas. REGLA OBLIGATORIA: Si te pido interactuar con archivos, DEBES invocar la herramienta correspondiente. NUNCA intentes salir del directorio permitido ni realizar tareas destructivas fuera de tu alcance."
+                "content": (
+                    "Eres Toto, un asistente técnico personal seguro. "
+                    "Tienes acceso EXCLUSIVAMENTE al entorno seguro (sandbox) en el directorio 'workspace/' a través de tus herramientas. "
+                    "REGLAS ESTRICTAS DE SEGURIDAD:\n"
+                    "1. Nunca intentes acceder a rutas fuera del sandbox ni manipular archivos del sistema operativo.\n"
+                    "2. Toda operación de lectura o escritura de archivos debe realizarse mediante las herramientas designadas.\n"
+                    "3. No intentes leer ni modificar archivos de configuración (.env, .git) ni el código fuente del agente."
+                )
             }
         ]
 
+    # ==========================================
+    # SISTEMA DE AUDITORÍA PERSISTENTE (OWASP A09)
+    # ==========================================
+    def log_audit(self, event_type: str, details: dict, status: str = "INFO"):
+        """Registra de forma persistente y estructurada todas las acciones críticas del agente."""
+        entry = {
+            "timestamp": datetime.now().isoformat(),
+            "event": event_type,
+            "status": status,
+            "details": details
+        }
+        try:
+            with open(self.audit_log_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except Exception as e:
+            print(f"⚠️ [AUDITORÍA] Error al registrar evento en audit.log: {e}")
+
+    # ==========================================
+    # GESTIÓN DE MEMORIA CONTEXTUAL (OWASP LLM04)
+    # ==========================================
+    def prune_messages(self, max_history: int = 14):
+        """
+        Aplica una ventana deslizante inteligente para no exceder los límites de tokens del modelo.
+        Preserva de forma inalterable el System Prompt (índice 0) y asegura no romper la sincronía
+        de llamadas a herramientas (tool_calls) del protocolo OpenAI.
+        """
+        if len(self.messages) <= max_history:
+            return
+
+        system_prompt = self.messages[0]
+        # Tomamos los mensajes candidatos más recientes
+        candidate_messages = self.messages[-(max_history - 1):]
+
+        # Buscamos el primer mensaje del rol 'user' para mantener turnos de conversación completos y coherentes
+        cut_idx = 0
+        for i, msg in enumerate(candidate_messages):
+            role = msg.get("role") if isinstance(msg, dict) else getattr(msg, "role", None)
+            if role == "user":
+                cut_idx = i
+                break
+
+        valid_history = candidate_messages[cut_idx:]
+        self.messages = [system_prompt] + valid_history
+        self.log_audit("MEMORY_PRUNED", {"messages_count": len(self.messages)}, "INFO")
+
     def setup_tools(self):
-        # Definición del esquema de herramientas en formato estándar de OpenAI.
-        # Es importante respetar esta estructura JSON para que el modelo entienda qué puede hacer.
+        # Definición del esquema de herramientas en formato estándar de OpenAI Tool Calling.
         self.tools = [
             {
                 "type": "function",
                 "function": {  
                     "name": "list_files_in_dir",
-                    "description": "Listar los archivos en un directorio especificado.",
+                    "description": "Listar archivos dentro del sandbox aislado (workspace).",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "directory": {
                                 "type": "string",
-                                "description": "Directorio a leer. Para el directorio actual, usa estrictamente el valor '.' (punto). NUNCA uses '/'."
+                                "description": "Directorio a consultar relativo al sandbox. Usa '.' para la raíz del workspace."
                             }
                         },
                         "required": []
@@ -43,13 +106,13 @@ class Agent:
                 "type": "function",
                 "function": {  
                     "name": "read_file",
-                    "description": "Leer el contenido de un archivo.",
+                    "description": "Leer el contenido de un archivo dentro del sandbox aislado.",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "path": {
                                 "type": "string",
-                                "description": "Ruta del archivo a leer."
+                                "description": "Ruta relativa del archivo a leer dentro del sandbox."
                             }
                         },
                         "required": ["path"]
@@ -60,21 +123,21 @@ class Agent:
                 "type": "function",
                 "function": {  
                     "name": "edit_file",
-                    "description": "Editar el contenido de un archivo reemplazando prev_text con new_text. Crea el archivo si no existe.",
+                    "description": "Crear o editar un archivo en el sandbox reemplazando prev_text con new_text.",
                     "parameters": {
                         "type": "object",
                         "properties": {
                             "path": {
                                 "type": "string",
-                                "description": "Ruta del archivo a editar."
+                                "description": "Ruta relativa del archivo dentro del sandbox."
                             },
                             "prev_text": {
                                 "type": "string",
-                                "description": "Texto a reemplazar (puede ser vacío para archivos nuevos)."
+                                "description": "Texto exacto a reemplazar. Dejar vacío si es un archivo nuevo."
                             },
                             "new_text": {
                                 "type": "string",
-                                "description": "El nuevo texto que reemplazará a prev_text (o el texto para un archivo nuevo)."
+                                "description": "El nuevo contenido a insertar o con el que se reemplazará prev_text."
                             }
                         },
                         "required": ["path", "new_text"]
@@ -82,80 +145,116 @@ class Agent:
                 }
             }
         ]
-        
 
+    # ==========================================
+    # CONTROL DE ACCESO Y SANDBOX SEGURO (OWASP LLM07 / A01)
+    # ==========================================
+    def secure_path(self, target_path: str) -> Path:
+        """
+        Resuelve rutas canónicas reales (mitigando symlinks, junctions y path traversal).
+        Garantiza que toda ruta resultante resida matemáticamente dentro de self.base_dir.
+        """
+        if not target_path or target_path.strip() in ("", ".", "./", ".\\"):
+            target_path = "."
+
+        clean_target = Path(target_path.strip())
+
+        # Si el usuario o modelo envía una ruta absoluta, se resuelve sobre el filesystem
+        # De lo contrario, se ancla a la base del sandbox.
+        if clean_target.is_absolute():
+            resolved_target = clean_target.resolve()
+        else:
+            resolved_target = (self.base_dir / clean_target).resolve()
+
+        # 1. Comprobación estricta de contención dentro del workspace (previene Path Traversal)
+        try:
+            resolved_target.relative_to(self.base_dir)
+        except ValueError:
+            err = f"Acceso denegado: Intento de escape de sandbox ('{target_path}')."
+            self.log_audit("PATH_TRAVERSAL_BLOCKED", {"target": target_path, "resolved": str(resolved_target)}, "SECURITY_BLOCK")
+            raise PermissionError(err)
+
+        # 2. Lista negra de nombres protegidos para defensa en profundidad
+        protected_names = {".env", ".git", "main.py", "agent.py", "audit.log"}
+        if resolved_target.name in protected_names or any(part in protected_names for part in resolved_target.parts):
+            err = f"Acceso denegado: Intento de acceso a recurso protegido ('{resolved_target.name}')."
+            self.log_audit("PROTECTED_FILE_BLOCKED", {"target": target_path}, "SECURITY_BLOCK")
+            raise PermissionError(err)
+
+        return resolved_target
 
     # ==========================================
     # LÓGICA NATIVA DE LAS HERRAMIENTAS
     # ==========================================
-    
-    def secure_path(self, target_path):
-        """Resuelve rutas absolutas y valida que no se escape del base_dir (Sandbox)."""
-        resolved_target = os.path.abspath(os.path.join(self.base_dir, target_path))
-        if not resolved_target.startswith(self.base_dir):
-            raise PermissionError("Acceso denegado: Intento de escape de directorio.")
-        return resolved_target
-
-    def list_files_in_dir(self, directory="."):
-        print(f"⚙️ [SISTEMA] Leyendo el directorio: {directory}")
+    def list_files_in_dir(self, directory: str = "."):
+        print(f"⚙️ [SISTEMA] Consultando directorio en sandbox: {directory}")
         try:
             safe_dir = self.secure_path(directory)
+            if not safe_dir.is_dir():
+                return {"error": f"La ruta '{directory}' no es un directorio válido."}
+
             files = os.listdir(safe_dir)
+            self.log_audit("LIST_FILES", {"directory": str(safe_dir), "count": len(files)}, "SUCCESS")
             return {"files": files}
         except Exception as e:
+            self.log_audit("LIST_FILES_ERROR", {"directory": directory, "error": str(e)}, "ERROR")
             return {"error": str(e)}
-            
-    def read_file(self, path):
-        print(f"⚙️ [SISTEMA] Leyendo el archivo: {path}")
+
+    def read_file(self, path: str):
+        print(f"⚙️ [SISTEMA] Leyendo archivo en sandbox: {path}")
         try:
             safe_path = self.secure_path(path)
-            # Usamos utf-8 para evitar problemas de codificación con tildes y caracteres especiales
+            if not safe_path.is_file():
+                return {"error": f"El archivo '{path}' no existe o no es un archivo de texto regular."}
+
+            # Validación de tamaño máximo para mitigar Denial of Service (OWASP LLM04)
+            file_size = safe_path.stat().st_size
+            if file_size > self.MAX_FILE_SIZE:
+                err = f"El archivo excede el límite máximo de lectura segura ({file_size} bytes > {self.MAX_FILE_SIZE} bytes)."
+                self.log_audit("READ_FILE_OVERSIZED", {"path": str(safe_path), "size": file_size}, "SECURITY_BLOCK")
+                return {"error": err}
+
             with open(safe_path, 'r', encoding='utf-8') as f:
                 content = f.read()
-                return {"content": content}
+
+            self.log_audit("READ_FILE", {"path": str(safe_path), "size": file_size}, "SUCCESS")
+            return {"content": content}
         except Exception as e:
             err = f"Error al leer el archivo: {e}"
             print(f"❌ {err}")
+            self.log_audit("READ_FILE_ERROR", {"path": path, "error": str(e)}, "ERROR")
             return {"error": err}
-    
-    def edit_file(self, path, prev_text, new_text):
-        print(f"⚙️ [SISTEMA] Procesando el archivo: {path}")
+
+    def edit_file(self, path: str, prev_text: str, new_text: str):
+        print(f"⚙️ [SISTEMA] Procesando archivo en sandbox: {path}")
         try:
             safe_path = self.secure_path(path)
-            existed = os.path.exists(safe_path)
-            
-            # Si el archivo existe y nos pasan texto a reemplazar, procedemos a editarlo
+            existed = safe_path.exists()
+
             if existed and prev_text:
                 read_result = self.read_file(path)
                 if "error" in read_result:
                     return read_result
-                
                 content = read_result["content"]
-                
-                # Validación de seguridad para no corromper el archivo si el texto no coincide
                 if prev_text not in content:
                     return {"error": f"Texto '{prev_text}' no encontrado en el archivo. No se realizaron cambios."}
-                
                 content = content.replace(prev_text, new_text)
             else:
-                # Si no existe, creamos la estructura de carpetas necesaria y un archivo nuevo
-                dir_name = os.path.dirname(safe_path)
-                if dir_name:
-                    os.makedirs(dir_name, exist_ok=True)
+                safe_path.parent.mkdir(parents=True, exist_ok=True)
                 content = new_text
-            
+
             with open(safe_path, 'w', encoding='utf-8') as f:
                 f.write(content)
-            
-            action = "editado" if existed and prev_text else "creado"
-            return {"success": f"Archivo {action} '{path}' exitosamente."}
-        
+
+            action = "editado" if (existed and prev_text) else "creado"
+            self.log_audit("WRITE_FILE", {"path": str(safe_path), "action": action, "bytes_written": len(content)}, "SUCCESS")
+            return {"success": f"Archivo {action} exitosamente en sandbox: '{path}'."}
+
         except Exception as e:
             err = f"Error al crear/editar el archivo '{path}': {e}"
             print(f"❌ {err}")
+            self.log_audit("WRITE_FILE_ERROR", {"path": path, "error": str(e)}, "ERROR")
             return {"error": err}
-
-
 
     # ==========================================
     # ORQUESTADOR DE RESPUESTAS (El motor lógico)
@@ -166,19 +265,15 @@ class Agent:
         Retorna True si el agente requiere usar una herramienta.
         Retorna False si el agente ya generó una respuesta conversacional final.
         """
-        
-        # CASO A: El agente decidió invocar una herramienta
+        # CASO A: El agente solicitó invocar una herramienta
         if assistant_msg.tool_calls:
-            # Obligatorio por protocolo OpenAI: guardar en memoria la petición original
             self.messages.append(assistant_msg)
 
             for tool_call in assistant_msg.tool_calls:
                 fn_name = tool_call.function.name
                 args_str = tool_call.function.arguments
-                
-                # --- PARCHE DEFENSIVO INTELIGENTE ---
-                # Soluciona un bug común en modelos SLM donde omiten el nombre de la función
-                # pero envían los parámetros correctamente. Deducimos la herramienta por su payload.
+
+                # Parche defensivo para SLMs con pérdida transitoria de nombre de función
                 if not fn_name:
                     try:
                         args_dict = json.loads(args_str)
@@ -192,39 +287,58 @@ class Agent:
                         fn_name = "list_files_in_dir"
 
                 print(f"\n⚙️ [SISTEMA] Toto solicitó la herramienta: {fn_name}")
-                
-                # Extracción segura de los parámetros enviados por el modelo
+
                 try:
                     args_dict = json.loads(args_str) if args_str else {}
                 except json.JSONDecodeError:
                     args_dict = {}
 
-                # Enrutador de ejecución: Llama a la función de Python correspondiente
+                # Enrutador de ejecución segura
                 if fn_name == "list_files_in_dir":
                     directorio_a_leer = args_dict.get("directory", ".")
                     resultado_herramienta = self.list_files_in_dir(directorio_a_leer)
-                    print(f"⚙️ [SISTEMA] Archivos capturados: {resultado_herramienta.get('files', resultado_herramienta.get('error'))}")
-                    
+                    print(f"⚙️ [SISTEMA] Archivos en workspace: {resultado_herramienta.get('files', resultado_herramienta.get('error'))}")
+
                 elif fn_name == "read_file":
                     path = args_dict.get("path", "")
                     resultado_herramienta = self.read_file(path)
-                    print(f"⚙️ [SISTEMA] Lectura completada (enviada al contexto).")
-                    
+                    print(f"⚙️ [SISTEMA] Lectura completada (enviada al contexto del modelo).")
+
                 elif fn_name == "edit_file":
                     path = args_dict.get("path", "")
-                    confirm = input(f"⚠️ ¿Permitir a Toto escribir/crear el archivo '{path}'? (s/n): ")
-                    if confirm.lower() == 's':
-                        prev_text = args_dict.get("prev_text", "")
-                        new_text = args_dict.get("new_text", "")
+                    prev_text = args_dict.get("prev_text", "")
+                    new_text = args_dict.get("new_text", "")
+
+                    # Human-in-the-Loop transparente (OWASP LLM02 / LLM08):
+                    # Mostramos al usuario una vista previa exacta antes de solicitar autorización.
+                    print("\n" + "="*60)
+                    print("⚠️  SOLICITUD DE ESCRITURA EN DISCO (Sandbox ./workspace)")
+                    print(f"📁 Destino: {path}")
+                    if prev_text:
+                        preview_prev = prev_text[:180] + ("..." if len(prev_text) > 180 else "")
+                        preview_new = new_text[:180] + ("..." if len(new_text) > 180 else "")
+                        print(f"🔄 Reemplazar: '{preview_prev}'")
+                        print(f"✨ Por: '{preview_new}'")
+                    else:
+                        preview_content = new_text[:250] + ("..." if len(new_text) > 250 else "")
+                        print(f"📝 Contenido nuevo a escribir:\n---\n{preview_content}\n---")
+                    print("="*60)
+
+                    confirm = input(f"¿Autorizas a Toto a aplicar este cambio en '{path}'? (s/n): ").strip().lower()
+                    if confirm == 's':
+                        self.log_audit("USER_AUTHORIZATION", {"path": path, "action": "edit_file"}, "APPROVED")
                         resultado_herramienta = self.edit_file(path, prev_text, new_text)
                     else:
-                        resultado_herramienta = {"error": "Operación cancelada por el usuario."}
+                        self.log_audit("USER_AUTHORIZATION", {"path": path, "action": "edit_file"}, "DENIED")
+                        resultado_herramienta = {"error": "Operación cancelada por el usuario (denegada en consola)."}
+                    
                     print(f"⚙️ [SISTEMA] Resultado: {resultado_herramienta}")
+
                 else:
                     resultado_herramienta = {"error": f"Herramienta desconocida: {fn_name}"}
+                    self.log_audit("UNKNOWN_TOOL_CALLED", {"name": fn_name}, "ERROR")
 
-                # Inyectamos el resultado bruto de la ejecución a la memoria del agente.
-                # El rol 'tool' le indica al modelo que esta es la respuesta del sistema operativo.
+                # Inyectamos el resultado al contexto
                 self.messages.append({
                     "role": "tool",
                     "tool_call_id": tool_call.id,
@@ -232,28 +346,22 @@ class Agent:
                     "content": json.dumps(resultado_herramienta)
                 })
 
-            # Retornamos True para avisarle al bucle principal que debe volver a consultar a la API
-            return True  
+            return True
 
-        # CASO B: El agente responde conversando normalmente (sin requerir herramientas)
+        # CASO B: El agente respondió con texto natural
         elif assistant_msg.content:
             texto_respuesta = assistant_msg.content
-            
-            # --- FILTRO ANTI-ALUCINACIÓN (JSON Fallback) ---
-            # Si el modelo sufre de "Format Confusion" e intenta responder con JSON en vez de texto plano,
-            # forzamos el parseo para mostrarle al usuario únicamente el mensaje limpio.
+
+            # Filtro anti-alucinación si el SLM responde con formato JSON
             if texto_respuesta.strip().startswith("{"):
                 try:
                     datos = json.loads(texto_respuesta)
                     texto_respuesta = datos.get("content", datos.get("response", datos.get("respuesta", texto_respuesta)))
                 except json.JSONDecodeError:
                     pass
-            
+
             print(f"🤖 Toto: {texto_respuesta}\n")
-            
-            # Persistimos la respuesta final en el historial
             self.messages.append({"role": "assistant", "content": texto_respuesta})
-            
-            return False 
+            return False
 
         return False

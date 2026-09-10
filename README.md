@@ -1,119 +1,162 @@
-# 🤖 Agente de IA Personal - Toto (Local & Sin Frameworks) / v1
+# 🤖 Agente de IA Personal - Toto (Local, Seguro & Sin Frameworks) / v1
 
-¡Hola! Bienvenido al repositorio de la versión v1 de **Toto**, mi primer Agente de Inteligencia Artificial personal. 
+¡Hola! Bienvenido al repositorio de la versión v1 de **Toto**, mi primer Agente de Inteligencia Artificial personal.
 
-Mi nombre es Lautaro Ezequiel Álvarez.
-Como desarrollador adentrándome en el fascinante mundo de la IA, me propuse un desafío: **construir un agente autónomo desde cero, 100% local, y sin utilizar frameworks pesados** (como LangChain o CrewAI). El objetivo de este proyecto es entender a bajo nivel cómo funciona el razonamiento de un modelo, la inyección de memoria y la ejecución de herramientas (Tool Calling).
+Mi nombre es **Lautaro Ezequiel Álvarez**.  
+Como desarrollador adentrándome en el fascinante mundo de la IA, me propuse un desafío: **construir un agente autónomo desde cero, 100% local, con arquitectura de ciberseguridad defensiva y sin utilizar frameworks pesados** (como LangChain o CrewAI). El objetivo de este proyecto es entender a bajo nivel cómo funciona el razonamiento de un modelo, el protocolo de ejecución de herramientas (*Tool Calling*), la inyección de memoria y la implementación de controles de seguridad basados en estándares internacionales como **OWASP Top 10 for LLMs**.
 
-Este proyecto es la semilla de un ecosistema mucho más grande. La arquitectura fue diseñada con principios de Programación Orientada a Objetos (POO) para que las posibilidades de escalabilidad sean infinitas.
+Este proyecto es la semilla de un ecosistema escalable diseñado con principios de Programación Orientada a Objetos (POO) y programación defensiva en profundidad (*Defense in Depth*).
 
 ---
 
 ## 🚀 Características Principales
 
-- **Memoria Contextual:** Mantiene el hilo de la conversación en tiempo real.
-- **Uso de Herramientas (Tool Calling):** Capacidad para interactuar con el sistema operativo (listar, leer y crear/editar archivos).
-- **100% Privado y Local:** Funciona sin internet utilizando [Ollama](https://ollama.com/) de fondo. Tus datos y archivos nunca salen de tu computadora.
-- **Sandboxing y Seguridad:** Implementación de programación defensiva para evitar que la IA ejecute comandos destructivos o lea directorios sensibles.
+- **100% Privado y Local:** Funciona sin enviar datos a la nube utilizando [Ollama](https://ollama.com/) en local. Tus archivos y peticiones jamás abandonan tu equipo.
+- **Uso de Herramientas (Tool Calling Nativo):** Capacidad autónoma para interactuar con el sistema de archivos (listar, leer y crear/editar archivos) mediante el protocolo estándar de OpenAI.
+- **Sandbox Estricto (`./workspace/`):** Aislamiento completo entre el código fuente del agente y el espacio de trabajo donde opera la IA.
+- **Human-in-the-Loop con Vista Previa:** Control interactivo donde el usuario visualiza el contenido exacto y el impacto antes de autorizar cualquier modificación en disco.
+- **Gestión Inteligente de Memoria Contextual:** Ventana deslizante atómica (*sliding window*) que previene el desbordamiento de tokens y saturación de la memoria RAM.
+- **Registro de Auditoría Forense Persistente (`audit.log`):** Traza estructurada en JSON de cada acción, autorización y bloqueo de seguridad ejecutado.
+
+---
+
+## 🛡️ Arquitectura de Ciberseguridad & Cumplimiento OWASP
+
+La seguridad no fue agregada como un parche de último momento, sino como un pilar central del diseño. Toto implementa mitigaciones concretas para el **OWASP Top 10 for Large Language Model Applications**:
+
+### 📊 Matriz de Alineación OWASP LLM
+
+| Categoría OWASP | Estado | Implementación en Toto v1 |
+| :--- | :---: | :--- |
+| **LLM01: Prompt Injection** | 🟢 **Mitigado (Blast Radius = 0)** | Se neutraliza el impacto en el sistema operativo: aunque el modelo sufra *jailbreak*, el código Python confina la ejecución al sandbox sin permisos sobre el host. |
+| **LLM02: Insecure Output Handling** | 🟢 **Cumplido** | Las respuestas y argumentos del LLM se validan rigurosamente. No se evalúa código arbitrario y las escrituras requieren aprobación explícita con diff visual. |
+| **LLM03: Training Data Poisoning** | 🟢 **Cumplido** | Uso de modelos base verificados provistos por Ollama (`qwen3:1.7b`), sin reentrenamientos sobre datos externos no confiables. |
+| **LLM04: Model Denial of Service** | 🟢 **Cumplido** | Límite estricto de llamadas continuas (`MAX_TOOL_STEPS = 5`), tope de lectura de archivos (`MAX_FILE_SIZE = 250 KB`) y poda de memoria contextual. |
+| **LLM05: Supply Chain Vulnerabilities**| 🟢 **Cumplido** | Dependencias acotadas y versionadas en `requirements.txt`, y plantilla segura `.env.example`. |
+| **LLM06: Sensitive Information Disclosure**| 🟢 **Cumplido** | Aislamiento físico de credenciales (`.env`, `.git/`, claves) fuera del alcance de la carpeta del sandbox, reforzado con listas negras en `secure_path`. |
+| **LLM07: Insecure Plugin / Tool Design** | 🟢 **Cumplido** | Resolución de rutas canónicas (`pathlib.Path.resolve()`), mitigando *Path Traversal* (`../`) y vulnerabilidades de enlaces simbólicos (*symlinks*). |
+| **LLM08: Excessive Agency** | 🟢 **Cumplido** | El agente carece de permisos de modificación sobre su propio código (`main.py`, `agent.py`) o de ejecución de comandos de terminal de sistema. |
+| **LLM09: Overreliance (Exceso de Confianza)**| 🟢 **Mitigado** | Interfaz transparente que obliga al usuario a inspeccionar qué texto exacto se va a insertar antes de confirmar la operación. |
+| **LLM10: Model Theft** | 🟢 **Cumplido** | Despliegue 100% on-premise en local mediante pesos abiertos sin exposición de APIs privadas a internet. |
+
+---
+
+### 🧱 Mecanismos Defensivos en Código
+
+1. **Aislamiento en Sandbox (`Path.resolve()` + `relative_to`):**  
+   Toda interacción con archivos se ejecuta en la subcarpeta `./workspace/`. La función `secure_path` resuelve la ruta física final (siguiendo enlaces simbólicos y normalizando `../`). Si la ruta no desciende de forma estricta del workspace, se aborta inmediatamente con un `PermissionError`.
+2. **Defensa contra Autocirugía de Código:**  
+   Toto tiene bloqueada la manipulación de `main.py`, `agent.py`, `.git` y `.env`. Un agente jamás debe tener permisos de escritura sobre su propio código ejecutable.
+3. **Mitigación de DoS por Tool Loops:**  
+   En `main.py`, el bucle de razonamiento cuenta con una guarda `MAX_TOOL_STEPS = 5`. Si el modelo entra en un bucle alucinatorio pidiendo herramientas sin parar, el sistema corta la ejecución de forma segura.
+4. **Poda Atómica de Memoria Contextual:**  
+   Para evitar que conversaciones largas agoten la memoria de contexto (VRAM) o provoquen caídas en Ollama, `prune_messages` aplica una ventana deslizante que siempre conserva el `System Prompt` original (reglas base) y corta en límites limpios de mensajes de usuario, preservando la integridad de pares `tool_call` / `tool_result`.
+5. **Auditoría Forense (`audit.log`):**  
+   Cada intento de acceso a rutas protegidas, autorizaciones denegadas, ejecuciones exitosas y errores se escribe con marca temporal ISO en `audit.log` para permitir inspección post-incidente.
 
 ---
 
 ## 🏗️ Decisiones de Arquitectura (El "Por Qué")
 
-Al empezar este proyecto, tomé decisiones fundamentales para asegurar el aprendizaje y la robustez del código:
-
-1. **Sin Frameworks:** Usar abstracciones mágicas oculta la verdadera lógica de los agentes. Quería construir el bucle de razonamiento y el enrutador de herramientas con mis propias manos en Python puro.
-2. **La API de OpenAI como Puente:** Aunque el modelo corre localmente en Ollama, utilizo la librería oficial de `openai` en Python modificando el `base_url`. Esto significa que el código ya tiene un estándar de industria y el día de mañana puede conectarse a modelos gigantes en la nube cambiando solo una línea de código.
-3. **El Modelo (Qwen vs. Llama):** Inicialmente probé con `llama3.2:1b`, pero los Modelos de Lenguaje Pequeños (SLMs) suelen sufrir de *"Format Confusion"* (se traban respondiendo en código JSON). Cambiar a `qwen3:1.7b` estabilizó drásticamente el uso de herramientas, ya que, aunque sigue siendo un modelo de menos de 2B, está mejor entrenado para separar texto natural de estructuras de datos.
+1. **Sin Frameworks:** Usar abstracciones ocultas dificulta auditar la seguridad y entender el ciclo de vida del agente. Construir el bucle de eventos, el enrutador de herramientas y el sandbox en Python puro permite control total sobre cada byte procesado.
+2. **Estándar OpenAI como Abstracción Universal:** Aunque el modelo corre localmente en Ollama, se utiliza la librería oficial de `openai` modificando el `base_url`. Esto dota al proyecto de estándar industrial: puede pasar de un modelo local de 1.7B a un modelo en la nube cambiando una sola variable de entorno.
+3. **Selección del Modelo (`qwen3:1.7b`):** Los Small Language Models (SLMs) frecuentemente sufren de *"Format Confusion"*. Tras pruebas con modelos alternativos, `qwen3:1.7b` demostró un rendimiento superior en seguimiento de instrucciones para estructuración de argumentos JSON y llamada a herramientas.
 
 ---
 
-## 🧠 Estructura del Código
+## 🧠 Estructura del Proyecto
 
-El proyecto se divide en dos archivos principales para mantener una arquitectura limpia:
-
-### 1. `main.py` (El Orquestador)
-Es la puerta de entrada. Maneja la interfaz de usuario en la terminal y contiene el **Bucle de Eventos (Event Loop)**. Su trabajo es escuchar al usuario, enviar el contexto a la IA y decidir si debe seguir ejecutando herramientas o si ya puede mostrar la respuesta final.
-
-### 2. `agent.py` (El Cerebro y las Manos)
-Acá ocurre la magia. Es una clase de Python que encapsula:
-- **El Prompt de Sistema:** La identidad de Toto y sus reglas estrictas.
-- **El Catálogo de Herramientas:** Un esquema JSON estricto que le dice al modelo qué puede hacer.
-- **Las Funciones Nativas:** Código Python real que lee y escribe en el disco.
-- **El Procesador de Respuestas:** Un enrutador inteligente que intercepta las peticiones de la IA y ejecuta el código en el mundo real.
-
----
-
-## 🛠️ Onboarding: Paso a Paso del Flujo de Trabajo
-
-Si estás aprendiendo sobre agentes, así es como funciona Toto por debajo:
-
-1. **La Petición:** El usuario escribe un comando (ej: *"Creá un archivo en mi directorio actual llamado notas.txt"*).
-2. **El Razonamiento:** `main.py` envía esto a Ollama. El modelo detecta que necesita usar una herramienta para cumplir el objetivo.
-3. **La Intercepción (Bug None):** Los modelos pequeños a veces cometen errores al generar el JSON (como olvidar el nombre de la herramienta). En `agent.py`, implementé un **parche defensivo** que deduce qué herramienta quería usar la IA leyendo sus argumentos.
-4. **La Ejecución Segura:** Antes de tocar el disco, la función de Python valida que el agente no intente acceder a la raíz del sistema (`C:\`). A esto se le llama **Sandboxing**.
-5. **La Retroalimentación:** El código ejecuta la acción, toma el resultado (ej: *"Archivo creado con éxito"*) y se lo re-inyecta al cerebro del modelo con el rol `"tool"`.
-6. **La Respuesta Final:** Con la confirmación en su memoria, Toto genera una respuesta en texto natural para el usuario.
+```text
+Agente IA - Toto v1/
+│
+├── workspace/              # Sandbox aislado (Único directorio accesible para Toto)
+│   └── .gitkeep            # Mantiene la carpeta viva en el repositorio
+├── .env.example            # Plantilla segura de variables de entorno
+├── .gitignore              # Bloquea .env, audit.log, __pycache__ y archivos temporales
+├── requirements.txt        # Dependencias oficiales con control de versiones
+├── main.py                 # Orquestador: Bucle de eventos, terminal y guardas Anti-DoS
+├── agent.py                # Núcleo: Sandbox, validación canónica, herramientas y memoria
+├── audit.log               # Registro persistente de eventos de seguridad (ignorado en Git)
+└── README.md               # Documentación integral de arquitectura y seguridad
+```
 
 ---
 
-## ⚙️ Cómo ejecutarlo en tu máquina
+## 🛠️ Flujo de Ejecución (Ciclo de Vida de una Petición)
+
+1. **Petición del Usuario:** Se ingresa una solicitud por consola (ej: *"Crea un archivo llamado reporte.txt con un resumen"*).
+2. **Gestión de Memoria:** `main.py` registra el mensaje y poda el historial si excede el tamaño seguro.
+3. **Razonamiento:** Ollama analiza el contexto y emite una solicitud estructurada de *Tool Calling*.
+4. **Validación Canónica en Sandbox:** `agent.py` comprueba que la ruta solicitada permanezca dentro de `./workspace/` y no toque archivos prohibidos.
+5. **Human-in-the-Loop:** La terminal le muestra al usuario una vista previa clara del contenido a escribir y solicita confirmación `(s/n)`.
+6. **Ejecución y Registro de Auditoría:** Si el usuario aprueba, la acción se ejecuta, se guarda el evento en `audit.log` y el resultado se reinyecta al modelo con rol `"tool"`.
+7. **Respuesta Final:** Toto recibe la confirmación de la herramienta y responde en lenguaje natural al usuario.
+
+---
+
+## ⚙️ Instalación y Puesta en Marcha
 
 ### Requisitos previos
-1. Instalar [Python 3.x](https://www.python.org/).
-2. Instalar [Ollama](https://ollama.com/) y descargar el modelo ejecutando en la terminal: `ollama run qwen3:1.7b` (o tu modelo de preferencia).
-
-### Instalación
-1. Cloná este repositorio.
-2. Abrí una terminal en la carpeta del proyecto y creá un entorno virtual:
+1. [Python 3.10+](https://www.python.org/) instalado.
+2. [Ollama](https://ollama.com/) instalado y en ejecución con el modelo descargado:
    ```bash
-   python -m venv env
+   ollama run qwen3:1.7b
    ```
-3. Activá el entorno:
-    - Windows:
-    ```bash
-    .\env\Scripts\Activate.ps1
-    ```
-    - Mac/Linux:
-    ```bash
-    source env/bin/Activate
-    ```
-4. Instalá la dependencia de conexión con el comando:
-    ```bash
-    pip install openai
-    ```
-5. ¡Encendé a Toto! con el comando:
-    ```bash
-    python .\main.py
-    ```
+
+### Pasos de Instalación
+
+1. **Clonar el repositorio:**
+   ```bash
+   git clone https://github.com/lautaroalvarez11/Agente-IA-Personal---Toto_v1.git
+   cd Agente-IA-Personal---Toto_v1
+   ```
+
+2. **Crear y activar un entorno virtual:**
+   - **Windows (PowerShell):**
+     ```powershell
+     python -m venv env
+     .\env\Scripts\Activate.ps1
+     ```
+   - **Linux / macOS:**
+     ```bash
+     python3 -m venv env
+     source env/bin/activate
+     ```
+
+3. **Instalar dependencias fijadas:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Configurar el entorno:**
+   Copia la plantilla `.env.example` a `.env`:
+   ```bash
+   # En Windows PowerShell:
+   Copy-Item .env.example .env
+   # En Linux / Mac:
+   cp .env.example .env
+   ```
+
+5. **Iniciar a Toto:**
+   ```bash
+   python main.py
+   ```
 
 ---
 
-## 🔮 Roadmap y Futuro del Proyecto
+## 🔮 Roadmap Futuro
 
-Las posibilidades de escalabilidad de este proyecto son inmensas. Mis próximos pasos para evolucionar a Toto son:
-
-1. **Integración de Servidores MCP**: Conectar el esquema de herramientas actual con herramientas estándar de la industria para que pueda por ejemplo, leer repositorios de GitHub o ejecutar navegadores web automatizados.
-2. **Memoria Vectorial (RAG)**: Incorporar una base de datos vectorial local para que Toto pueda leer miles de PDFs de documentación técnica y responder en base a ellos.
-3. **Interfaz Gráfica**: Mejorarle el diseño UI de la terminal o en su defecto, migrar de la terminal de comandos a una interfaz web utilizando Streamlit o Gradio.
-4. **Sistemas Multi-Agente**: Convertir a Toto en el "Agente Supervisor" que delegue tareas a sub-agentes especializados en código o investigación.
+1. **Integración con Model Context Protocol (MCP):** Conectar herramientas estandarizadas de la industria (browsing seguro, lectura de repositorios) bajo el mismo protocolo de autorización estricta.
+2. **Memoria Semántica / RAG Local:** Incorporación de una base de datos vectorial local (ej. ChromaDB) para consulta de documentación técnica sin fuga de datos.
+3. **Monitoreo con Dashboard:** Interfaz visual para consultar métricas de uso y los registros generados en `audit.log` en tiempo real.
+4. **Arquitectura Multi-Agente:** Evolucionar a Toto como agente orquestador que delegue tareas a subagentes aislados en contenedores Docker para aislamiento a nivel de kernel.
 
 ---
 
-## 🛡️ Medidas de Seguridad Aplicadas (Vulnerabilidades Parcheadas)
-
-Basado en auditorías de seguridad (OWASP Top 10 para LLMs), la versión actual incluye defensas críticas:
-
-1. **Prevención de Path Traversal (Control de Acceso):** Implementación de una función `secure_path` en `agent.py` que restringe absolutamente todas las operaciones de lectura y escritura al directorio del proyecto (`./`). El agente no puede escapar del Sandbox ni acceder a rutas sensibles del sistema.
-2. **Mitigación de "Excessive Agency" (Agencia Excesiva):** Para evitar modificaciones destructivas autónomas, se implementó un flujo de *Human-in-the-Loop*. Cada vez que Toto intenta editar o crear un archivo, solicita confirmación explícita del usuario por consola (`s/n`).
-3. **Restricción de Comportamiento:** Refuerzo de las directivas en el *System Prompt* del agente, limitando su jurisdicción estrictamente al entorno seguro.
-4. **Protección de Credenciales:** Carga segura de variables de entorno con `dotenv` e inclusión del `.env` en el archivo `.gitignore` para prevenir exposición accidental de claves.
+**Desarrollado con rigor técnico, pasión por la inteligencia artificial y compromiso con la ciberseguridad defensiva.**
 
 ---
 
-**Desarrollado con pasión, código y mucha prueba/error. ¡Cualquier feedback, issue o PR es bienvenido para seguir aprendiendo juntos!**
-
----
-
-## 🧑‍💻​ Lautaro Ezequiel Álvarez
-LinkedIn: (https://www.linkedin.com/in/lautaro-ezequiel-álvarez)
+## 🧑‍💻 Autor
+**Lautaro Ezequiel Álvarez**  
+LinkedIn: [lautaro-ezequiel-álvarez](https://www.linkedin.com/in/lautaro-ezequiel-%C3%A1lvarez)

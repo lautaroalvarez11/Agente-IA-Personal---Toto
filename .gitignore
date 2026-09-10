@@ -15,3 +15,10 @@ __pycache__/
 # Archivos temporales del sistema operativo
 .DS_Store
 Thumbs.db
+
+# Registro de auditoría persistente de seguridad
+audit.log
+
+# Espacio de trabajo dinámico del Sandbox (archivos creados por el agente)
+workspace/*
+!workspace/.gitkeep

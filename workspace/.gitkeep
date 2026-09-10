@@ -1,0 +1,2 @@
+# Este archivo asegura que la carpeta de sandbox aislada exista en Git.
+# Todos los archivos generados por Toto en tiempo de ejecución se guardarán aquí.
