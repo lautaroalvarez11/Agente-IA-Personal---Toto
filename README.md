@@ -1,9 +1,9 @@
 # Agente de IA Personal - Toto / v1
 
-¡Hola! Bienvenido al repositorio de la versión v1 de **Toto**, mi primer Agente de Inteligencia Artificial personal.
+Bienvenido al repositorio de la versión v1 de **Toto**, mi primer Agente de Inteligencia Artificial Personal.
 
 Mi nombre es **Lautaro Ezequiel Álvarez**.  
-Como desarrollador adentrándome en el mundo de la IA, me propuse un desafío: **construir un agente autónomo desde cero, 100% local, con arquitectura de ciberseguridad defensiva y sin utilizar frameworks pesados** (como LangChain o CrewAI). El objetivo de este proyecto es entender a bajo nivel cómo funciona el razonamiento de un modelo, el protocolo de ejecución de herramientas (*Tool Calling*), la inyección de memoria y la implementación de controles de seguridad basados en estándares internacionales como **OWASP Top 10 for LLMs**.
+Como desarrollador adentrándome en el mundo de la IA, me propuse realizar un proyecto: **construir un agente autónomo desde cero, 100% local, con arquitectura de ciberseguridad defensiva y sin utilizar frameworks pesados** (como LangChain o CrewAI). El objetivo de este proyecto es entender a bajo nivel cómo funciona el razonamiento de un modelo, el protocolo de ejecución de herramientas (*Tool Calling*), la inyección de memoria y la implementación de controles de seguridad basados en estándares internacionales como **OWASP Top 10 for LLMs**.
 
 Este proyecto es la semilla de un ecosistema escalable diseñado con principios de Programación Orientada a Objetos (POO) y programación defensiva en profundidad (*Defense in Depth*).
 
