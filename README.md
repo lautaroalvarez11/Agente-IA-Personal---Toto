@@ -107,8 +107,8 @@ Agente IA - Toto v1/
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/lautaroalvarez11/Agente-IA-Personal---Toto_v1.git
-   cd Agente-IA-Personal---Toto_v1
+   git clone https://github.com/lautaroalvarez11/Agente-IA-Personal---Toto.git
+   cd Agente-IA-Personal---Toto
    ```
 
 2. **Crear y activar un entorno virtual:**
