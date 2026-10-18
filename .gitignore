@@ -31,3 +31,4 @@ workspace/*
 
 # Entorno de desarrollo interno
 /.agents/
+/skills-lock.json
