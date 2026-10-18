@@ -11,14 +11,23 @@ __pycache__/
 
 # Archivos de configuración con claves sensibles
 .env
+.env.*
+.env*.local
+!.env.example
 
-# Archivos temporales del sistema operativo
+# Archivos temporales del sistema operativo y editores
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 
-# Registro de auditoría persistente de seguridad
+# Registro de auditoría persistente de seguridad y logs
 audit.log
+*.log
 
 # Espacio de trabajo dinámico del Sandbox (archivos creados por el agente)
 workspace/*
 !workspace/.gitkeep
+
+# Entorno de desarrollo interno
+/.agents/
