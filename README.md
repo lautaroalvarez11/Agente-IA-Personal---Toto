@@ -1,47 +1,47 @@
-# 🤖 Agente de IA Personal - Toto (Local, Seguro & Sin Frameworks) / v1
+# Agente de IA Personal - Toto / v1
 
 ¡Hola! Bienvenido al repositorio de la versión v1 de **Toto**, mi primer Agente de Inteligencia Artificial personal.
 
 Mi nombre es **Lautaro Ezequiel Álvarez**.  
-Como desarrollador adentrándome en el fascinante mundo de la IA, me propuse un desafío: **construir un agente autónomo desde cero, 100% local, con arquitectura de ciberseguridad defensiva y sin utilizar frameworks pesados** (como LangChain o CrewAI). El objetivo de este proyecto es entender a bajo nivel cómo funciona el razonamiento de un modelo, el protocolo de ejecución de herramientas (*Tool Calling*), la inyección de memoria y la implementación de controles de seguridad basados en estándares internacionales como **OWASP Top 10 for LLMs**.
+Como desarrollador adentrándome en el mundo de la IA, me propuse un desafío: **construir un agente autónomo desde cero, 100% local, con arquitectura de ciberseguridad defensiva y sin utilizar frameworks pesados** (como LangChain o CrewAI). El objetivo de este proyecto es entender a bajo nivel cómo funciona el razonamiento de un modelo, el protocolo de ejecución de herramientas (*Tool Calling*), la inyección de memoria y la implementación de controles de seguridad basados en estándares internacionales como **OWASP Top 10 for LLMs**.
 
 Este proyecto es la semilla de un ecosistema escalable diseñado con principios de Programación Orientada a Objetos (POO) y programación defensiva en profundidad (*Defense in Depth*).
 
 ---
 
-## 🚀 Características Principales
+## Características Principales
 
-- **100% Privado y Local:** Funciona sin enviar datos a la nube utilizando [Ollama](https://ollama.com/) en local. Tus archivos y peticiones jamás abandonan tu equipo.
+- **100% Privado y Local:** Funciona sin enviar datos a la nube utilizando [Ollama](https://ollama.com/) en local. Mis archivos y peticiones jamás salen de mi máquina.
 - **Uso de Herramientas (Tool Calling Nativo):** Capacidad autónoma para interactuar con el sistema de archivos (listar, leer y crear/editar archivos) mediante el protocolo estándar de OpenAI.
-- **Sandbox Estricto (`./workspace/`):** Aislamiento completo entre el código fuente del agente y el espacio de trabajo donde opera la IA.
-- **Human-in-the-Loop con Vista Previa:** Control interactivo donde el usuario visualiza el contenido exacto y el impacto antes de autorizar cualquier modificación en disco.
+- **Sandbox Estricto (`./workspace/`):** Aislamiento completo entre el código fuente del agente y el espacio de trabajo donde opero.
+- **Human-in-the-Loop con Vista Previa:** Control interactivo donde yo visualizo el contenido exacto y el impacto antes de autorizar cualquier modificación.
 - **Gestión Inteligente de Memoria Contextual:** Ventana deslizante atómica (*sliding window*) que previene el desbordamiento de tokens y saturación de la memoria RAM.
 - **Registro de Auditoría Forense Persistente (`audit.log`):** Traza estructurada en JSON de cada acción, autorización y bloqueo de seguridad ejecutado.
 
 ---
 
-## 🛡️ Arquitectura de Ciberseguridad & Cumplimiento OWASP
+## Arquitectura de Ciberseguridad & Cumplimiento OWASP
 
-La seguridad no fue agregada como un parche de último momento, sino como un pilar central del diseño. Toto implementa mitigaciones concretas para el **OWASP Top 10 for Large Language Model Applications**:
+La seguridad no fue agregada como un parche, sino como un pilar central del diseño. Toto implementa mitigaciones concretas para el **OWASP Top 10 for Large Language Model Applications**:
 
-### 📊 Matriz de Alineación OWASP LLM
+### Matriz de Alineación OWASP LLM
 
 | Categoría OWASP | Estado | Implementación en Toto v1 |
 | :--- | :---: | :--- |
-| **LLM01: Prompt Injection** | 🟢 **Mitigado (Blast Radius = 0)** | Se neutraliza el impacto en el sistema operativo: aunque el modelo sufra *jailbreak*, el código Python confina la ejecución al sandbox sin permisos sobre el host. |
-| **LLM02: Insecure Output Handling** | 🟢 **Cumplido** | Las respuestas y argumentos del LLM se validan rigurosamente. No se evalúa código arbitrario y las escrituras requieren aprobación explícita con diff visual. |
-| **LLM03: Training Data Poisoning** | 🟢 **Cumplido** | Uso de modelos base verificados provistos por Ollama (`qwen3:1.7b`), sin reentrenamientos sobre datos externos no confiables. |
-| **LLM04: Model Denial of Service** | 🟢 **Cumplido** | Límite estricto de llamadas continuas (`MAX_TOOL_STEPS = 5`), tope de lectura de archivos (`MAX_FILE_SIZE = 250 KB`) y poda de memoria contextual. |
-| **LLM05: Supply Chain Vulnerabilities**| 🟢 **Cumplido** | Dependencias acotadas y versionadas en `requirements.txt`, y plantilla segura `.env.example`. |
-| **LLM06: Sensitive Information Disclosure**| 🟢 **Cumplido** | Aislamiento físico de credenciales (`.env`, `.git/`, claves) fuera del alcance de la carpeta del sandbox, reforzado con listas negras en `secure_path`. |
-| **LLM07: Insecure Plugin / Tool Design** | 🟢 **Cumplido** | Resolución de rutas canónicas (`pathlib.Path.resolve()`), mitigando *Path Traversal* (`../`) y vulnerabilidades de enlaces simbólicos (*symlinks*). |
-| **LLM08: Excessive Agency** | 🟢 **Cumplido** | El agente carece de permisos de modificación sobre su propio código (`main.py`, `agent.py`) o de ejecución de comandos de terminal de sistema. |
-| **LLM09: Overreliance (Exceso de Confianza)**| 🟢 **Mitigado** | Interfaz transparente que obliga al usuario a inspeccionar qué texto exacto se va a insertar antes de confirmar la operación. |
-| **LLM10: Model Theft** | 🟢 **Cumplido** | Despliegue 100% on-premise en local mediante pesos abiertos sin exposición de APIs privadas a internet. |
+| **LLM01: Prompt Injection** | **Mitigado (Blast Radius = 0)** | Se neutraliza el impacto en el sistema operativo: aunque el modelo sufra *jailbreak*, el código Python confina la ejecución al sandbox sin permisos sobre el host. |
+| **LLM02: Insecure Output Handling** | **Cumplido** | Las respuestas y argumentos del LLM se validan rigurosamente. No se evalúa código arbitrario y las escrituras requieren aprobación explícita con diff visual. |
+| **LLM03: Training Data Poisoning** | **Cumplido** | Uso de modelos base verificados provistos por Ollama (`qwen3:1.7b`), sin reentrenamientos sobre datos externos no confiables. |
+| **LLM04: Model Denial of Service** | **Cumplido** | Límite estricto de llamadas continuas (`MAX_TOOL_STEPS = 5`), tope de lectura de archivos (`MAX_FILE_SIZE = 250 KB`) y poda de memoria contextual. |
+| **LLM05: Supply Chain Vulnerabilities**| **Cumplido** | Dependencias acotadas y versionadas en `requirements.txt`, y plantilla segura `.env.example`. |
+| **LLM06: Sensitive Information Disclosure**| **Cumplido** | Aislamiento físico de credenciales (`.env`, `.git/`, claves) fuera del alcance de la carpeta del sandbox, reforzado con listas negras en `secure_path`. |
+| **LLM07: Insecure Plugin / Tool Design** | **Cumplido** | Resolución de rutas canónicas (`pathlib.Path.resolve()`), mitigando *Path Traversal* (`../`) y vulnerabilidades de enlaces simbólicos (*symlinks*). |
+| **LLM08: Excessive Agency** | **Cumplido** | El agente carece de permisos de modificación sobre su propio código (`main.py`, `agent.py`) o de ejecución de comandos de terminal de sistema. |
+| **LLM09: Overreliance (Exceso de Confianza)**| **Mitigado** | Interfaz transparente que obliga al usuario a inspeccionar qué texto exacto se va a insertar antes de confirmar la operación. |
+| **LLM10: Model Theft** | **Cumplido** | Despliegue 100% on-premise en local mediante pesos abiertos sin exposición de APIs privadas a internet. |
 
 ---
 
-### 🧱 Mecanismos Defensivos en Código
+### Mecanismos Defensivos en Código
 
 1. **Aislamiento en Sandbox (`Path.resolve()` + `relative_to`):**  
    Toda interacción con archivos se ejecuta en la subcarpeta `./workspace/`. La función `secure_path` resuelve la ruta física final (siguiendo enlaces simbólicos y normalizando `../`). Si la ruta no desciende de forma estricta del workspace, se aborta inmediatamente con un `PermissionError`.
@@ -56,7 +56,7 @@ La seguridad no fue agregada como un parche de último momento, sino como un pil
 
 ---
 
-## 🏗️ Decisiones de Arquitectura (El "Por Qué")
+## Decisiones de Arquitectura (El "Por Qué")
 
 1. **Sin Frameworks:** Usar abstracciones ocultas dificulta auditar la seguridad y entender el ciclo de vida del agente. Construir el bucle de eventos, el enrutador de herramientas y el sandbox en Python puro permite control total sobre cada byte procesado.
 2. **Estándar OpenAI como Abstracción Universal:** Aunque el modelo corre localmente en Ollama, se utiliza la librería oficial de `openai` modificando el `base_url`. Esto dota al proyecto de estándar industrial: puede pasar de un modelo local de 1.7B a un modelo en la nube cambiando una sola variable de entorno.
@@ -64,25 +64,33 @@ La seguridad no fue agregada como un parche de último momento, sino como un pil
 
 ---
 
-## 🧠 Estructura del Proyecto
+## Estructura del Proyecto
 
 ```text
 Agente IA - Toto v1/
 │
+├── docs/                   # Documentación técnica y especificaciones del sistema
+│   ├── architecture/       # Diseño de arquitectura de software y diagramas (01_system_architecture.md)
+│   └── specs/              # Relevamiento funcional y criterios de aceptación (01_functional_spec.md)
+│
+├── tests/                  # Suite de pruebas unitarias automatizadas
+│   └── test_agent_core.py  # Pruebas del núcleo (Sandboxing, herramientas, HITL y seguridad)
+│
 ├── workspace/              # Sandbox aislado (Único directorio accesible para Toto)
 │   └── .gitkeep            # Mantiene la carpeta viva en el repositorio
+│
+├── .agents/                # Definición de roles de agentes y skills (ignorado en Git)
 ├── .env.example            # Plantilla segura de variables de entorno
-├── .gitignore              # Bloquea .env, audit.log, __pycache__ y archivos temporales
+├── .gitignore              # Bloquea archivos
 ├── requirements.txt        # Dependencias oficiales con control de versiones
-├── main.py                 # Orquestador: Bucle de eventos, terminal y guardas Anti-DoS
-├── agent.py                # Núcleo: Sandbox, validación canónica, herramientas y memoria
-├── audit.log               # Registro persistente de eventos de seguridad (ignorado en Git)
-└── README.md               # Documentación integral de arquitectura y seguridad
+├── main.py                 # Orquestador: Bucle con streaming, interfaz Rich y guardas Anti-DoS
+├── agent.py                # Núcleo: Sandbox, validación, herramientas y memoria
+└── README.md               # Documentación integral de arquitectura, instalación y seguridad
 ```
 
 ---
 
-## 🛠️ Flujo de Ejecución (Ciclo de Vida de una Petición)
+## Flujo de Ejecución (Ciclo de Vida de una Petición)
 
 1. **Petición del Usuario:** Se ingresa una solicitud por consola (ej: *"Crea un archivo llamado reporte.txt con un resumen"*).
 2. **Gestión de Memoria:** `main.py` registra el mensaje y poda el historial si excede el tamaño seguro.
@@ -129,7 +137,7 @@ Agente IA - Toto v1/
    ```
 
 4. **Configurar el entorno:**
-   Copia la plantilla `.env.example` a `.env`:
+   Copia la plantilla `.env.example` a `.env` y cargar credenciales:
    ```bash
    # En Windows PowerShell:
    Copy-Item .env.example .env
@@ -148,15 +156,11 @@ Agente IA - Toto v1/
 
 1. **Integración con Model Context Protocol (MCP):** Conectar herramientas estandarizadas de la industria (browsing seguro, lectura de repositorios) bajo el mismo protocolo de autorización estricta.
 2. **Memoria Semántica / RAG Local:** Incorporación de una base de datos vectorial local (ej. ChromaDB) para consulta de documentación técnica sin fuga de datos.
-3. **Monitoreo con Dashboard:** Interfaz visual para consultar métricas de uso y los registros generados en `audit.log` en tiempo real.
+3. **Monitoreo con Dashboard:** Interfaz visual para consultar métricas de uso y los registros generados en tiempo real.
 4. **Arquitectura Multi-Agente:** Evolucionar a Toto como agente orquestador que delegue tareas a subagentes aislados en contenedores Docker para aislamiento a nivel de kernel.
-
----
-
-**Desarrollado con rigor técnico, pasión por la inteligencia artificial y compromiso con la ciberseguridad defensiva.**
 
 ---
 
 ## 🧑‍💻 Autor
 **Lautaro Ezequiel Álvarez**  
-LinkedIn: [lautaro-ezequiel-álvarez](https://www.linkedin.com/in/lautaro-ezequiel-%C3%A1lvarez)
+LinkedIn: [lautaro-ezequiel-álvarez](https://linkedin.com/in/lautaro-ezequiel-álvarez)
