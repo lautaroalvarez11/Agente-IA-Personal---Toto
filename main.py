@@ -46,11 +46,11 @@ agent = Agent(console_instance=console)
 def show_banner():
     """Muestra el banner de bienvenida estilo Claude CLI / Antigravity CLI."""
     banner_content = (
-        "[bold cyan]🤖 Toto - v1 [/bold cyan][bold white]│ Asistente Personal Local [/bold white]\n\n"
+        "[bold cyan]Toto - v1 [/bold cyan][bold white]│ Asistente Personal Local [/bold white]\n\n"
         f"  • Modelo:      [bold magenta]{selected_model}[/bold magenta] (Ollama Local)\n"
         "  • Sandbox:     [bold green]./workspace/[/bold green] (Aislamiento físico estricto)\n"
         "  • Auditoría:   [bold yellow]audit.log[/bold yellow] (Trazabilidad forense activa)\n"
-        "  • Atajos:      Escribe [bold cyan]/help[/bold cyan] para ver comandos o [bold cyan]/exit[/bold cyan] para salir"
+        "  • Atajos:      Escribí [bold cyan]/help[/bold cyan] para ver comandos o [bold cyan]/exit[/bold cyan] para salir"
     )
 
     panel = Panel(
@@ -66,7 +66,7 @@ def show_banner():
 
 def show_help():
     """Muestra el panel de ayuda de comandos y capacidades."""
-    table = Table(title="📖 Comandos Disponibles en Toto CLI", box=box.ROUNDED, border_style="cyan")
+    table = Table(title="Comandos Disponibles en Toto CLI", box=box.ROUNDED, border_style="cyan")
     table.add_column("Comando", style="bold cyan", no_wrap=True)
     table.add_column("Descripción", style="white")
     
@@ -97,7 +97,7 @@ def show_tokens_info(ag: Agent):
         f"  • Tokens estimados: [{color}]{used}[/] / {limit} [{color}][{bar_str}][/] {pct}%\n"
         f"  • Mensajes activos: [cyan]{len(ag.messages)}[/cyan]\n"
         f"  • Modelo actual:    [magenta]{selected_model}[/magenta]",
-        title="[bold cyan]📊 Estado del Contexto (OWASP LLM04)[/bold cyan]",
+        title="[bold cyan]Estado del Contexto (OWASP LLM04)[/bold cyan]",
         border_style="cyan",
         box=box.ROUNDED,
         padding=(1, 2)
@@ -116,7 +116,7 @@ def show_audit_history(ag: Agent):
             lines = [l.strip() for l in f if l.strip()]
 
         last_events = lines[-5:]
-        table = Table(title="🛡️ Registro Forense Reciente (audit.log)", box=box.ROUNDED, border_style="yellow")
+        table = Table(title="Registro Forense Reciente (audit.log)", box=box.ROUNDED, border_style="yellow")
         table.add_column("Hora", style="dim", no_wrap=True)
         table.add_column("Evento", style="bold cyan")
         table.add_column("Estado", style="bold")
@@ -148,7 +148,7 @@ def handle_slash_command(cmd: str, ag: Agent) -> bool:
         console.clear()
         ag.messages = [ag.messages[0]]  # Conserva el System Prompt
         show_banner()
-        console.print("[green]✓ Consola y memoria de sesión reiniciadas con éxito.[/green]\n")
+        console.print("[green]Consola y memoria de sesión reiniciadas con éxito.[/green]\n")
         return True
     elif cmd_lower == "/tokens":
         show_tokens_info(ag)
@@ -160,7 +160,7 @@ def handle_slash_command(cmd: str, ag: Agent) -> bool:
         console.print(f"[dim]Modelo configurado:[/dim] [bold magenta]{selected_model}[/bold magenta]\n")
         return True
     elif cmd_lower in ("/exit", "salir", "exit", "bye"):
-        console.print("[bold cyan]🤖 Toto: ¡Hasta luego! Sesión cerrada con seguridad.[/bold cyan]\n")
+        console.print("[bold cyan]Toto: ¡Nos vemos! Sesión cerrada con seguridad.[/bold cyan]\n")
         ag.log_audit("SESSION_END", {"status": "User exited cleanly"}, "INFO")
         sys.exit(0)
 
@@ -174,7 +174,7 @@ def run_cli():
 
     while True:
         try:
-            user_input = console.input("[bold cyan]vos ❯ [/bold cyan]").strip()
+            user_input = console.input("[bold cyan]Vos ❯ [/bold cyan]").strip()
         except (KeyboardInterrupt, EOFError):
             console.print("\n[dim]Sesión interrumpida por el usuario.[/dim]")
             break
@@ -200,7 +200,7 @@ def run_cli():
         while True:
             step_count += 1
             if step_count > MAX_TOOL_STEPS:
-                console.print("\n[bold red]⚠️ [SEGURIDAD] Se alcanzó el límite máximo de pasos por turno (Anti-DoS / OWASP LLM04).[/bold red]\n")
+                console.print("\n[bold red][SEGURIDAD] Se alcanzó el límite máximo de pasos por turno (Anti-DoS / OWASP LLM04).[/bold red]\n")
                 agent.log_audit("TOOL_STEP_LIMIT_REACHED", {"max_steps": MAX_TOOL_STEPS}, "SECURITY_BLOCK")
                 break
 
@@ -228,7 +228,7 @@ def run_cli():
                         if delta.content:
                             if not has_printed_header:
                                 status.stop()
-                                console.print("[bold cyan]🤖 Toto: [/bold cyan]", end="")
+                                console.print("[bold cyan]Toto: [/bold cyan]", end="")
                                 has_printed_header = True
 
                             console.print(delta.content, end="")
@@ -247,7 +247,7 @@ def run_cli():
                                 if tc.function:
                                     if tc.function.name:
                                         accumulated_tool_calls[idx]["name"] += tc.function.name
-                                        status.update(f"[bold yellow]⚙️ Preparando herramienta: {accumulated_tool_calls[idx]['name']}...[/bold yellow]")
+                                        status.update(f"[bold yellow]Preparando herramienta: {accumulated_tool_calls[idx]['name']}...[/bold yellow]")
                                     if tc.function.arguments:
                                         accumulated_tool_calls[idx]["arguments"] += tc.function.arguments
 
@@ -286,14 +286,14 @@ def run_cli():
                 if "Connection error" in err_msg or "11434" in err_msg:
                     console.print(Panel(
                         f"[bold red]No se pudo conectar con Ollama en local.[/bold red]\n\n"
-                        f"• Asegúrate de que Ollama esté corriendo: [bold green]ollama run {selected_model}[/bold green]\n"
-                        f"• Verifica el puerto por defecto: [cyan]http://localhost:11434[/cyan]",
-                        title="[bold red]❌ Error de Conexión Local[/bold red]",
+                        f"• Asegurate de que Ollama esté corriendo: [bold green]ollama run {selected_model}[/bold green]\n"
+                        f"• Verificá el puerto por defecto: [cyan]http://localhost:11434[/cyan]",
+                        title="[bold red]Error de Conexión Local[/bold red]",
                         border_style="red",
                         box=box.ROUNDED
                     ))
                 else:
-                    console.print(f"\n[bold red]❌ Error de comunicación o ejecución:[/bold red] {err_msg}\n")
+                    console.print(f"\n[bold red]Error de comunicación o ejecución:[/bold red] {err_msg}\n")
 
                 agent.log_audit("OLLAMA_CALL_ERROR", {"error": err_msg}, "ERROR")
                 break
