@@ -210,7 +210,7 @@ def run_cli():
                 has_printed_header = False
 
                 # Spinner de pensamiento fluido
-                with console.status("[bold cyan]⠋ Toto está pensando...[/bold cyan]", spinner="dots") as status:
+                with console.status("[bold cyan]Toto está pensando...[/bold cyan]", spinner="dots") as status:
                     stream = client.chat.completions.create(
                         model=selected_model,
                         messages=agent.messages,
@@ -228,7 +228,7 @@ def run_cli():
                         if delta.content:
                             if not has_printed_header:
                                 status.stop()
-                                console.print("[bold cyan]Toto: [/bold cyan]", end="")
+                                console.print("[bold cyan]Toto ❯ [/bold cyan]", end="")
                                 has_printed_header = True
 
                             console.print(delta.content, end="")
