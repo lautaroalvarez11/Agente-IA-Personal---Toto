@@ -59,8 +59,8 @@ class Agent:
             {
                 "role": "system", 
                 "content": (
-                    "Eres Toto, un asistente técnico personal seguro, analítico y preciso.\n"
-                    "Tienes acceso EXCLUSIVAMENTE al entorno seguro (sandbox) en el directorio 'workspace/' a través de tus herramientas.\n\n"
+                    "Sos Toto, un asistente técnico personal seguro, analítico y preciso.\n"
+                    "Tenés acceso EXCLUSIVAMENTE al entorno seguro (sandbox) en el directorio 'workspace/' a través de tus herramientas.\n\n"
                     "REGLAS ESTRICTAS DE SEGURIDAD Y OPERACIÓN:\n"
                     "1. CONFINAMIENTO: Nunca intentes acceder a rutas fuera del sandbox ni manipular archivos del sistema operativo host.\n"
                     "2. USO DE HERRAMIENTAS: Toda operación sobre el disco debe realizarse mediante las funciones designadas.\n"
@@ -89,7 +89,7 @@ class Agent:
             with open(self.audit_log_path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         except Exception as e:
-            self.console.print(f"[bold yellow]⚠️ [AUDITORÍA] Error al registrar evento en audit.log:[/bold yellow] {e}")
+            self.console.print(f"[bold yellow][AUDITORÍA] Error al registrar evento en audit.log:[/bold yellow] {e}")
 
     # ==========================================
     # GESTIÓN DE MEMORIA Y VENTANA DE CONTEXTO (OWASP LLM04)
@@ -312,7 +312,7 @@ class Agent:
     # LÓGICA NATIVA DE LAS HERRAMIENTAS
     # ==========================================
     def list_files_in_dir(self, directory: str = "."):
-        self.console.print(f"[dim cyan]⚙️ [SISTEMA][/dim cyan] [cyan]Consultando directorio en sandbox:[/cyan] [white]{directory}[/white]")
+        self.console.print(f"[dim cyan][SISTEMA][/dim cyan] [cyan]Consultando directorio en sandbox:[/cyan] [white]{directory}[/white]")
         try:
             safe_dir = self.secure_path(directory)
             if not safe_dir.is_dir():
@@ -326,7 +326,7 @@ class Agent:
             return {"error": str(e)}
 
     def read_file(self, path: str):
-        self.console.print(f"[dim cyan]⚙️ [SISTEMA][/dim cyan] [cyan]Leyendo archivo en sandbox:[/cyan] [white]{path}[/white]")
+        self.console.print(f"[dim cyan][SISTEMA][/dim cyan] [cyan]Leyendo archivo en sandbox:[/cyan] [white]{path}[/white]")
         try:
             safe_path = self.secure_path(path)
             if not safe_path.is_file():
@@ -338,7 +338,7 @@ class Agent:
                     f"El archivo '{path}' es un archivo binario no admitido. "
                     "Toto opera exclusivamente sobre archivos de texto legible (código fuente, markdown, configuraciones o texto plano)."
                 )
-                self.console.print(f"[bold yellow]⚠️ [SISTEMA DEFENSIVO] Archivo binario omitido:[/bold yellow] {path}")
+                self.console.print(f"[bold yellow][SISTEMA DEFENSIVO] Archivo binario omitido:[/bold yellow] {path}")
                 self.log_audit("READ_FILE_BINARY_BLOCKED", {"path": str(safe_path), "extension": safe_path.suffix}, "SECURITY_BLOCK")
                 return {"error": err}
 
@@ -495,7 +495,7 @@ class Agent:
                     except Exception:
                         fn_name = "list_files_in_dir"
 
-                self.console.print(f"\n[dim cyan]⚙️ [HERRAMIENTA][/dim cyan] [bold cyan]Toto solicitó:[/bold cyan] [bold white]{fn_name}[/bold white]")
+                self.console.print(f"\n[dim cyan][HERRAMIENTA][/dim cyan] [bold cyan]Toto solicitó:[/bold cyan] [bold white]{fn_name}[/bold white]")
 
                 # Decodificación robusta de argumentos JSON
                 try:
@@ -516,12 +516,12 @@ class Agent:
                     directorio = args_dict.get("directory", ".")
                     resultado_herramienta = self.list_files_in_dir(directorio)
                     files_found = resultado_herramienta.get("files", resultado_herramienta.get("error"))
-                    self.console.print(f"[dim cyan]⚙️ [SISTEMA][/dim cyan] [dim]Archivos encontrados:[/dim] {files_found}")
+                    self.console.print(f"[dim cyan][SISTEMA][/dim cyan] [dim]Archivos encontrados:[/dim] {files_found}")
 
                 elif fn_name == "read_file":
                     path = args_dict.get("path", "")
                     resultado_herramienta = self.read_file(path)
-                    self.console.print(f"[dim cyan]⚙️ [SISTEMA][/dim cyan] [green]✓ Lectura completada[/green] [dim](aislada e inyectada al contexto).[/dim]")
+                    self.console.print(f"[dim cyan][SISTEMA][/dim cyan] [green]✓ Lectura completada[/green] [dim](aislada e inyectada al contexto).[/dim]")
 
                 elif fn_name == "edit_file":
                     path = args_dict.get("path", "")
@@ -545,7 +545,7 @@ class Agent:
                             resultado_herramienta = {
                                 "error": f"El texto especificado en 'prev_text' no existe en el archivo '{path}'. No se aplicaron cambios."
                             }
-                            self.console.print(f"[bold red]❌ Error de edición quirúrgica:[/bold red] 'prev_text' no encontrado en '{path}'.")
+                            self.console.print(f"[bold red]Error de edición quirúrgica:[/bold red] 'prev_text' no encontrado en '{path}'.")
                             self.messages.append({
                                 "role": "tool",
                                 "tool_call_id": tool_call.id,
@@ -560,7 +560,7 @@ class Agent:
                                 "Debe especificarse un fragmento con mayor contexto para garantizar un reemplazo inequívoco."
                             )
                             resultado_herramienta = {"error": err_msg}
-                            self.console.print(f"[bold yellow]⚠️ Ambigüedad detectada:[/bold yellow] 'prev_text' coincide con {occurrences} ubicaciones en '{path}'.")
+                            self.console.print(f"[bold yellow]Ambigüedad detectada:[/bold yellow] 'prev_text' coincide con {occurrences} ubicaciones en '{path}'.")
                             self.log_audit("SURGICAL_EDIT_AMBIGUOUS", {"path": str(safe_path), "occurrences": occurrences}, "ERROR")
                             self.messages.append({
                                 "role": "tool",
@@ -583,7 +583,7 @@ class Agent:
                         syntax = Syntax(diff_text, "diff", theme="monokai", line_numbers=True)
                         self.console.print(Panel(
                             syntax,
-                            title=f"[bold yellow]⚡ Propuesta de Edición Quirúrgica: {path}[/bold yellow]",
+                            title=f"[bold yellow]Propuesta de Edición Quirúrgica: {path}[/bold yellow]",
                             subtitle="[dim]Rojo (-) Líneas eliminadas │ Verde (+) Líneas añadidas[/dim]",
                             border_style="yellow",
                             box=box.ROUNDED,
@@ -592,10 +592,10 @@ class Agent:
 
                     elif file_exists and not prev_text:
                         self.console.print(Panel(
-                            f"[bold red]⚠️  ¡ATENCIÓN! El archivo '{path}' ya existe en el sandbox.[/bold red]\n\n"
+                            f"[bold red]¡PRESTÁ ATENCIÓN! El archivo '{path}' ya existe en el sandbox.[/bold red]\n\n"
                             f"[yellow]Todo el contenido anterior se sobrescribirá y se reemplazará por:[/yellow]\n\n"
                             f"[dim]{new_text[:300]}{'...' if len(new_text) > 300 else ''}[/dim]",
-                            title=f"[bold red]🚨 SOBRESCRITURA TOTAL DE ARCHIVO: {path}[/bold red]",
+                            title=f"[bold red]SOBRESCRITURA TOTAL DE ARCHIVO: {path}[/bold red]",
                             border_style="red",
                             box=box.ROUNDED,
                             padding=(1, 2)
@@ -606,14 +606,14 @@ class Agent:
                         syntax = Syntax(new_text, lexer=lexer, theme="monokai", line_numbers=True)
                         self.console.print(Panel(
                             syntax,
-                            title=f"[bold green]✨ Propuesta de Nuevo Archivo: {path}[/bold green]",
+                            title=f"[bold green]Propuesta de Nuevo Archivo: {path}[/bold green]",
                             subtitle="[dim]Sandbox: ./workspace/[/dim]",
                             border_style="green",
                             box=box.ROUNDED,
                             padding=(0, 1)
                         ))
 
-                    confirm = self.console.input(f"[bold yellow]¿Autorizas a Toto a aplicar este cambio en '{path}'? (s/n): [/bold yellow]").strip().lower()
+                    confirm = self.console.input(f"[bold yellow]¿Autorizás a Toto a aplicar este cambio en '{path}'? (s/n): [/bold yellow]").strip().lower()
                     if confirm == 's':
                         self.log_audit("USER_AUTHORIZATION", {"path": path, "action": "edit_file"}, "APPROVED")
                         resultado_herramienta = self.edit_file(path, prev_text, new_text)
@@ -645,7 +645,7 @@ class Agent:
             fallback = self._extract_fallback_tool_call(texto_respuesta)
             if fallback:
                 tool_name, tool_args = fallback
-                self.console.print(f"\n[bold yellow]⚙️ [SISTEMA DEFENSIVO] Detectada llamada a herramienta en texto:[/bold yellow] {tool_name}")
+                self.console.print(f"\n[bold yellow][SISTEMA DEFENSIVO] Detectada llamada a herramienta en texto:[/bold yellow] {tool_name}")
                 
                 # Simulamos la ejecución del tool call recuperado
                 if tool_name == "list_files_in_dir":
@@ -667,7 +667,7 @@ class Agent:
 
             # Si ya fue transmitido en streaming por main.py, no lo volvemos a imprimir
             if not streamed:
-                self.console.print(f"[bold cyan]🤖 Toto:[/bold cyan] {texto_respuesta}\n")
+                self.console.print(f"[bold cyan]Toto ❯ [/bold cyan] {texto_respuesta}\n")
 
             self.messages.append({"role": "assistant", "content": texto_respuesta})
             return False
