@@ -160,7 +160,7 @@ def handle_slash_command(cmd: str, ag: Agent) -> bool:
         console.print(f"[dim]Modelo configurado:[/dim] [bold magenta]{selected_model}[/bold magenta]\n")
         return True
     elif cmd_lower in ("/exit", "salir", "exit", "bye"):
-        console.print("[bold cyan]Toto: ¡Nos vemos! Sesión cerrada con seguridad.[/bold cyan]\n")
+        console.print("[bold cyan]Toto ❯ ¡Nos vemos! Sesión cerrada con seguridad.[/bold cyan]\n")
         ag.log_audit("SESSION_END", {"status": "User exited cleanly"}, "INFO")
         sys.exit(0)
 
