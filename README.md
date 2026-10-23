@@ -102,7 +102,7 @@ Agente IA - Toto v1/
 
 ---
 
-## ⚙️ Instalación y Puesta en Marcha
+## Instalación y Puesta en Marcha
 
 ### Requisitos previos
 1. [Python 3.10+](https://www.python.org/) instalado.
@@ -152,15 +152,16 @@ Agente IA - Toto v1/
 
 ---
 
-## 🔮 Roadmap Futuro
+## Integraciones Futuras
 
 1. **Integración con Model Context Protocol (MCP):** Conectar herramientas estandarizadas de la industria (browsing seguro, lectura de repositorios) bajo el mismo protocolo de autorización estricta.
 2. **Memoria Semántica / RAG Local:** Incorporación de una base de datos vectorial local (ej. ChromaDB) para consulta de documentación técnica sin fuga de datos.
-3. **Monitoreo con Dashboard:** Interfaz visual para consultar métricas de uso y los registros generados en tiempo real.
-4. **Arquitectura Multi-Agente:** Evolucionar a Toto como agente orquestador que delegue tareas a subagentes aislados en contenedores Docker para aislamiento a nivel de kernel.
+3. **Sandbox Dinámico (`Path.cwd()`):** Configurar `base_dir` para que Toto adopte el directorio de trabajo actual desde donde se invoque el comando en la terminal, manteniendo las defensas de seguridad confinadas a ese proyecto en particular.
+4. **Instalación Global en el Sistema:** Empaquetar a Toto con un punto de entrada de consola (`entry_points` en un script `.bat` / `.ps1` accesible desde las Variables de Entorno del Sistema).
+5. **Configuración Global de Usuario:** Mover la configuración por defecto (URL de Ollama, modelo) al directorio de usuario (por ejemplo, `~/.toto/config.json`), permitiendo opcionalmente sobrescribirla por proyecto.
 
 ---
 
-## 🧑‍💻 Autor
+## Autor
 **Lautaro Ezequiel Álvarez**  
 LinkedIn: [lautaro-ezequiel-álvarez](https://linkedin.com/in/lautaro-ezequiel-álvarez)
